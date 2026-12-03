@@ -1,42 +1,77 @@
 let options = [`planets`, `starships`, `vehicles`, `people`, `films`, `species`]; 
        
 // Make object containing pairs of option names and references to its option element
+    // Assignment instructs to store these references, but I did not end up needing them
 let options_and_refs = {}
 options.forEach(function(value) {
     const newOption = document.createElement(`option`)
-    newOption.innerText = value
+    newOption.textContent = value
     options_and_refs[value] = newOption
     document.getElementById(`dropdown-category`).appendChild(newOption)
 })
 
-console.log(options_and_refs)
+const output = document.getElementsByClassName(`output`)[0]
 
-
-// Add submit event listener
-document.getElementById(`form`).addEventListener(`submit`, function(event) {
+// MAIN CODE
+document.getElementById(`form`).addEventListener(`submit`, async function(event) {
     event.preventDefault()
-    getData()
+
+    // Reset output for new search
+    output.textContent = `Searching...`
+
+    // Get searched profile
+    const [status, profile] = await getData()
+
+    // Show error if profile couldn't be retrieved
+    if (status == false) {
+        output.textContent = profile // profile contains error msg, if any
+    }
+    else { // Profile was successfully retrieved
+        const top_3_fields = Object.entries(profile).slice(0, 3)
+        
+        output.textContent = ``
+        top_3_fields.forEach(function(field, i, arr) {
+            const label = field[0]
+            const value = field[1]
+            
+            // Originally tried simply adding newlines between fields but something display-related was causing them to not render; this solution is simpler
+            const p = document.createElement(`p`)
+            p.style.marginTop = `0.2em`
+            p.style.marginBottom = `0.2em`
+            p.textContent = `${label}: ${value}`
+            output.appendChild(p)
+        })
+    }
+
+    output.style.display = `block`
+
 })
 
 async function getData() {
+    let func_status
+    let func_result
+
     const queryCategory = document.getElementById(`dropdown-category`).value
     const queryID = document.getElementById(`searchbar`).value
     const url = `https://swapi.dev/api/${queryCategory}/${queryID}`
-    console.log(url)
 
     try {
         const response = await fetch(url)
         if (!response.ok) {
-            throw new Error(`Unable to retrieve profile data.`)
+            const errorMsg = `Unable to retrieve profile ${queryID} in ${queryCategory}`
+            throw new Error(errorMsg)
         }
 
-        const profile = await response.json()
-        console.log(profile)
+        func_status = true
+        func_result = await response.json()
 
     } catch (error) { 
-        console.log(`ERROR:`, error)
+        console.error(error)
+        func_status = false
+        func_result = error
     } finally {
         console.log(`End of request`)
+        return [func_status, func_result]
     }
 
 }
